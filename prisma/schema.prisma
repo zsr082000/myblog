@@ -1,0 +1,86 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Book {
+  id        Int      @id @default(autoincrement())
+  title     String
+  author    String
+  coverUrl  String?  @map("cover_url")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  notes     Note[]
+
+  @@unique([title, author])
+  @@index([title])
+  @@map("books")
+}
+
+model Note {
+  id        Int        @id @default(autoincrement())
+  bookId    Int        @map("book_id")
+  book      Book       @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  title     String?
+  content   String
+  rating    Int
+  status    String     @default("published")
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  tags      NoteTag[]
+
+  @@index([bookId])
+  @@index([status, createdAt])
+  @@map("notes")
+}
+
+model Tag {
+  id    Int       @id @default(autoincrement())
+  name  String    @unique
+  notes NoteTag[]
+  @@map("tags")
+}
+
+model NoteTag {
+  noteId Int  @map("note_id")
+  tagId  Int  @map("tag_id")
+  note   Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  tag    Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, tagId])
+  @@map("note_tags")
+}
+
+model Admin {
+  id           Int       @id @default(autoincrement())
+  username     String    @unique
+  passwordHash String    @map("password_hash")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  sessions     Session[]
+  @@map("admins")
+}
+
+model Session {
+  tokenHash String   @id @map("token_hash")
+  adminId   Int      @map("admin_id")
+  admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([adminId])
+  @@map("sessions")
+}
+
+model Profile {
+  id                 Int      @id @default(1)
+  displayName        String   @map("display_name")
+  bio                String
+  readingPreferences String?  @map("reading_preferences")
+  contact            String?
+  updatedAt          DateTime @updatedAt @map("updated_at")
+  @@map("profile")
+}
